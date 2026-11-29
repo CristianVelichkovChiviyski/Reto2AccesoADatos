@@ -11,6 +11,7 @@ import entity.FicheroCSV;
 import entity.FicheroJSON;
 import entity.FicheroXML;
 import entity.FicheroRDF;
+import entity.FicheroXLS;
 import entity.ManejadorGenerico;
 
 /*
@@ -168,8 +169,43 @@ public class ServletFich extends HttpServlet {
                     throw new Exception("Accion no valida: " + accion);
                 }
 
+            } else if (formato.equals("XLS")) {
+                String ruta = getServletContext().getRealPath("/datos/archivodatos.xls");
+                if (ruta == null) {
+                    throw new Exception("No se pudo localizar el fichero archivodatos.xls en el servidor");
+                }
+
+                if (accion.equals("lectura")) {
+                    // LECTURA XLS -> tabla en AccesoDatosA.jsp
+                    FicheroXLS.ResultadoXLS res = FicheroXLS.leer(ruta);
+                    request.setAttribute("cabeceras", res.getCabeceras());
+                    request.setAttribute("filas", res.getFilas());
+                    request.getRequestDispatcher("AccesoDatosA.jsp").forward(request, response);
+
+                } else if (accion.equals("escritura")) {
+                    // ESCRITURA XLS -> validamos los 4 campos (Variable1, Valor1, PERIODO, VALOR)
+                    String[] valores = new String[4];
+                    for (int i = 0; i < valores.length; i++) {
+                        String v = request.getParameter("dato" + (i + 1));
+                        if (v == null || v.trim().isEmpty()) {
+                            throw new Exception("Error de validacion: el campo DATO" + (i + 1)
+                                    + " esta vacio. Para XLS debes rellenar de DATO1 a DATO4");
+                        }
+                        valores[i] = v.trim();
+                    }
+
+                    FicheroXLS.escribir(ruta, valores);
+
+                    // El XLS es binario: el navegador lo descarga para abrirlo en Excel
+                    response.setContentType("application/vnd.ms-excel");
+                    response.setHeader("Content-Disposition", "attachment; filename=\"archivodatos.xls\"");
+                    java.nio.file.Files.copy(java.nio.file.Paths.get(ruta), response.getOutputStream());
+
+                } else {
+                    throw new Exception("Accion no valida: " + accion);
+                }
+
             } else {
-                // Aqui el resto del grupo anadira XLS...
                 throw new Exception("Formato no soportado todavia: " + formato);
             }
 

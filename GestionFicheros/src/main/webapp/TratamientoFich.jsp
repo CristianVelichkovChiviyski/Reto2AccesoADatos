@@ -26,7 +26,7 @@
                   <option value="JSON">JSON</option>
                   <option value="RDF">RDF</option>
                   <option value="CSV">CSV</option>
-                  <!-- Resto del grupo: XLS... -->
+                  <option value="XLS">XLS</option>
                 </select>
               </td>
             </tr>
